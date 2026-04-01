@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>孩子拼寫助手</title>
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3884/3884851.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <style>
+        :root {
+            --primary-color: #6C63FF;
+            --success-color: #4CAF50;
+            --error-color: #F44336;
+        }
+        body {
+            font-family: 'PingFang TC', -apple-system, sans-serif;
+            background-color: #F0F2F5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+            touch-action: manipulation;
+        }
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 350px;
+            text-align: center;
+        }
+        .image-container img {
+            width: 150px;
+            height: 150px;
+            object-fit: contain;
+            margin-bottom: 10px;
+        }
+        .translation { font-size: 24px; color: #555; margin-bottom: 10px; }
+        .word-display {
+            font-size: 40px;
+            font-weight: bold;
+            letter-spacing: 5px;
+            margin: 20px 0;
+            color: #333;
+        }
+        .blank {
+            display: inline-block;
+            width: 35px;
+            border-bottom: 3px solid var(--primary-color);
+            margin: 0 5px;
+            min-height: 45px;
+            vertical-align: bottom;
+            color: var(--primary-color);
+        }
+        .options-container {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        .letter-btn {
+            background: #fff;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            padding: 10px 15px;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .letter-btn:active { transform: scale(0.9); background: #eee; }
+        .submit-btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            padding: 15px 40px;
+            font-size: 20px;
+            margin-top: 30px;
+            width: 100%;
+        }
+        .admin-section { margin-top: 40px; width: 100%; max-width: 350px; }
+        .input-group { display: flex; gap: 5px; margin-bottom: 10px; }
+        input { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #ccc; }
+        #feedback { font-size: 50px; margin-top: 20px; height: 60px; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <div class="image-container" id="imgBox"></div>
+        <div class="translation" id="transBox"></div>
+        <div class="word-display" id="wordBox"></div>
+        
+        <div class="options-container" id="optionsBox"></div>
+        
+        <button class="submit-btn" onclick="checkAnswer()">提交</button>
+        <div id="feedback"></div>
+    </div>
+
+    <div class="admin-section">
+        <h3>新增單詞</h3>
+        <div class="input-group">
+            <input type="text" id="newEn" placeholder="英文 (如: apple)">
+            <input type="text" id="newZh" placeholder="中文">
+            <button onclick="addNewWord()">添加</button>
+        </div>
+    </div>
+
+    <audio id="sndWin" src="https://assets.mixkit.co/active_storage/sfx/2013/2013-preview.mp3"></audio>
+    <audio id="sndLose" src="https://assets.mixkit.co/active_storage/sfx/2018/2018-preview.mp3"></audio>
+
+    <script>
+        let wordList = [
+            {en: 'bee', zh: '蜜蜂'}, {en: 'ant', zh: '螞蟻'}, {en: 'bench', zh: '長凳'},
+            {en: 'bird', zh: '小鳥'}, {en: 'butterfly', zh: '蝴蝶'}, {en: 'tree', zh: '樹木'},
+            {en: 'glass', zh: '玻璃杯'}, {en: 'sky', zh: '天空'}, {en: 'when', zh: '何時'},
+            {en: 'where', zh: '哪裡'}, {en: 'what', zh: '什麼'}
+        ];
+
+        let currentWord = {};
+        let missingIndices = [];
+        let userInput = [];
+        let correctLetters = [];
+
+        function initGame() {
+            document.getElementById('feedback').innerText = '';
+            userInput = [];
+            
+            // 隨機選詞
+            currentWord = wordList[Math.floor(Math.random() * wordList.length)];
+            
+            // 顯示中文與圖片 (使用 Unsplash API 自動抓圖)
+            document.getElementById('transBox').innerText = currentWord.zh;
+            document.getElementById('imgBox').innerHTML = `<img src="https://source.unsplash.com/400x400/?${currentWord.en}" alt="img">`;
+            
+            setupWordPuzzle(currentWord.en);
+        }
+
+        function setupWordPuzzle(word) {
+            const letters = word.split('');
+            const vowels = ['a', 'e', 'i', 'o', 'u'];
+            missingIndices = [];
+            correctLetters = [];
+
+            if (word.length === 2) {
+                missingIndices.push(Math.floor(Math.random() * 2));
+            } else {
+                // 必須包含一個元音
+                let vowelIdx = letters.findIndex(l => vowels.includes(l.toLowerCase()));
+                if (vowelIdx !== -1) missingIndices.push(vowelIdx);
+                
+                // 再隨機找一個不同的位置空缺
+                while(missingIndices.length < 2) {
+                    let rand = Math.floor(Math.random() * word.length);
+                    if (!missingIndices.includes(rand)) missingIndices.push(rand);
+                }
+                missingIndices.sort((a,b) => a - b);
+            }
+
+            // 渲染顯示框
+            let displayHtml = '';
+            letters.forEach((char, idx) => {
+                if (missingIndices.includes(idx)) {
+                    displayHtml += `<span class="blank" id="blank-${idx}"></span>`;
+                    correctLetters.push(char);
+                } else {
+                    displayHtml += char;
+                }
+            });
+            document.getElementById('wordBox').innerHTML = displayHtml;
+
+            setupOptions(correctLetters);
+        }
+
+        function setupOptions(corrects) {
+            const alphabet = 'abcdefghijklmnopqrstuvwxyz';
+            let options = [...corrects];
+            
+            // 補充到 5 個字母
+            while(options.length < 5) {
+                let randLetter = alphabet[Math.floor(Math.random() * 26)];
+                options.push(randLetter);
+            }
+            
+            // 隨機排序
+            options.sort(() => Math.random() - 0.5);
+
+            const optionsBox = document.getElementById('optionsBox');
+            optionsBox.innerHTML = '';
+            options.forEach(letter => {
+                const btn = document.createElement('button');
+                btn.className = 'letter-btn';
+                btn.innerText = letter;
+                btn.onclick = () => fillLetter(letter);
+                optionsBox.appendChild(btn);
+            });
+        }
+
+        function fillLetter(letter) {
+            if (userInput.length < missingIndices.length) {
+                const targetIdx = missingIndices[userInput.length];
+                document.getElementById(`blank-${targetIdx}`).innerText = letter;
+                userInput.push(letter);
+            }
+        }
+
+        function checkAnswer() {
+            const isCorrect = userInput.join('') === correctLetters.join('');
+            const feedback = document.getElementById('feedback');
+            
+            if (isCorrect) {
+                feedback.innerText = '🎆🎉';
+                document.getElementById('sndWin').play();
+                setTimeout(initGame, 2000);
+            } else {
+                feedback.innerText = '❌';
+                document.getElementById('sndLose').play();
+                setTimeout(() => {
+                    feedback.innerText = '';
+                    // 清空輸入重來
+                    userInput = [];
+                    missingIndices.forEach(idx => document.getElementById(`blank-${idx}`).innerText = '');
+                }, 1000);
+            }
+        }
+
+        function addNewWord() {
+            const en = document.getElementById('newEn').value.trim().toLowerCase();
+            const zh = document.getElementById('newZh').value.trim();
+            if (en && zh) {
+                wordList.push({en, zh});
+                alert('添加成功！');
+                document.getElementById('newEn').value = '';
+                document.getElementById('newZh').value = '';
+            }
+        }
+
+        // 啟動遊戲
+        window.onload = initGame;
+    </script>
+</body>
+</html>
