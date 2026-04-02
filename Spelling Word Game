@@ -3,244 +3,145 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>孩子拼寫助手</title>
-    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3884/3884851.png">
+    <title>小小默寫王</title>
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <style>
-        :root {
-            --primary-color: #6C63FF;
-            --success-color: #4CAF50;
-            --error-color: #F44336;
-        }
-        body {
-            font-family: 'PingFang TC', -apple-system, sans-serif;
-            background-color: #F0F2F5;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 20px;
-            margin: 0;
-            touch-action: manipulation;
-        }
-        .card {
-            background: white;
-            border-radius: 20px;
-            padding: 20px;
-            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
-            width: 100%;
-            max-width: 350px;
-            text-align: center;
-        }
-        .image-container img {
-            width: 150px;
-            height: 150px;
-            object-fit: contain;
-            margin-bottom: 10px;
-        }
-        .translation { font-size: 24px; color: #555; margin-bottom: 10px; }
-        .word-display {
-            font-size: 40px;
-            font-weight: bold;
-            letter-spacing: 5px;
-            margin: 20px 0;
-            color: #333;
-        }
-        .blank {
-            display: inline-block;
-            width: 35px;
-            border-bottom: 3px solid var(--primary-color);
-            margin: 0 5px;
-            min-height: 45px;
-            vertical-align: bottom;
-            color: var(--primary-color);
-        }
-        .options-container {
-            display: flex;
-            justify-content: center;
-            gap: 10px;
-            margin-top: 20px;
-            flex-wrap: wrap;
-        }
-        .letter-btn {
-            background: #fff;
-            border: 2px solid #ddd;
-            border-radius: 10px;
-            padding: 10px 15px;
-            font-size: 24px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .letter-btn:active { transform: scale(0.9); background: #eee; }
-        .submit-btn {
-            background: var(--primary-color);
-            color: white;
-            border: none;
-            border-radius: 30px;
-            padding: 15px 40px;
-            font-size: 20px;
-            margin-top: 30px;
-            width: 100%;
-        }
-        .admin-section { margin-top: 40px; width: 100%; max-width: 350px; }
-        .input-group { display: flex; gap: 5px; margin-bottom: 10px; }
-        input { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #ccc; }
-        #feedback { font-size: 50px; margin-top: 20px; height: 60px; }
+        :root { --main-blue: #4A90E2; --success-green: #2ECC71; --error-red: #E74C3C; }
+        body { font-family: 'PingFang TC', sans-serif; background: #FDF6E3; display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; touch-action: manipulation; }
+        .card { background: white; border-radius: 25px; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 360px; text-align: center; margin-top: 10px; }
+        .q-img { width: 160px; height: 160px; object-fit: contain; border-radius: 15px; margin-bottom: 10px; border: 3px solid #F0F0F0; }
+        .star-box { font-size: 20px; color: #F1C40F; margin-bottom: 10px; font-weight: bold; }
+        .zh-label { font-size: 28px; color: #333; margin: 5px 0; font-weight: bold; }
+        .audio-btn { background: #FF9F43; color: white; border: none; border-radius: 50%; width: 55px; height: 55px; font-size: 28px; cursor: pointer; margin: 10px 0; box-shadow: 0 4px 0 #E67E22; }
+        .audio-btn:active { transform: translateY(2px); box-shadow: none; }
+        .answer-display { font-size: 38px; font-weight: bold; letter-spacing: 5px; margin: 20px 0; min-height: 50px; color: var(--main-blue); border-bottom: 3px solid #DDD; display: block; width: 100%; }
+        .keyboard { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; width: 100%; margin-top: 10px; }
+        .key { background: white; border: 1px solid #CCC; border-radius: 8px; padding: 12px 0; font-size: 20px; font-weight: bold; cursor: pointer; box-shadow: 0 3px 0 #DDD; text-transform: lowercase; }
+        .key:active { background: #EEE; transform: translateY(2px); box-shadow: none; }
+        .ctrl-btns { display: flex; gap: 10px; width: 100%; margin-top: 15px; }
+        .ctrl-btn { flex: 1; padding: 12px; border-radius: 10px; border: none; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .del-btn { background: #BDC3C7; color: white; }
+        .hint-btn { background: #9B59B6; color: white; }
+        #feedback { font-size: 50px; position: fixed; top: 40%; z-index: 100; pointer-events: none; }
     </style>
 </head>
 <body>
 
     <div class="card">
-        <div class="image-container" id="imgBox"></div>
-        <div class="translation" id="transBox"></div>
-        <div class="word-display" id="wordBox"></div>
-        
-        <div class="options-container" id="optionsBox"></div>
-        
-        <button class="submit-btn" onclick="checkAnswer()">提交</button>
-        <div id="feedback"></div>
-    </div>
+        <div class="star-box">🌟 Stars: <span id="starCount">0</span></div>
+        <div id="imgPlaceholder"></div>
+        <div class="zh-label" id="zhLabel"></div>
+        <button class="audio-btn" onclick="speakWord()">🔊</button>
+        <div class="answer-display" id="answerDisplay"></div>
 
-    <div class="admin-section">
-        <h3>新增單詞</h3>
-        <div class="input-group">
-            <input type="text" id="newEn" placeholder="英文 (如: apple)">
-            <input type="text" id="newZh" placeholder="中文">
-            <button onclick="addNewWord()">添加</button>
+        <div class="keyboard" id="keyboard"></div>
+
+        <div class="ctrl-btns">
+            <button class="ctrl-btn del-btn" onclick="deleteLast()">刪除</button>
+            <button class="ctrl-btn hint-btn" onclick="giveHint()">提示字母</button>
         </div>
     </div>
+
+    <div id="feedback"></div>
 
     <audio id="sndWin" src="https://assets.mixkit.co/active_storage/sfx/2013/2013-preview.mp3"></audio>
     <audio id="sndLose" src="https://assets.mixkit.co/active_storage/sfx/2018/2018-preview.mp3"></audio>
 
     <script>
-        let wordList = [
+        const defaultWords = [
             {en: 'bee', zh: '蜜蜂'}, {en: 'ant', zh: '螞蟻'}, {en: 'bench', zh: '長凳'},
-            {en: 'bird', zh: '小鳥'}, {en: 'butterfly', zh: '蝴蝶'}, {en: 'tree', zh: '樹木'},
-            {en: 'glass', zh: '玻璃杯'}, {en: 'sky', zh: '天空'}, {en: 'when', zh: '何時'},
-            {en: 'where', zh: '哪裡'}, {en: 'what', zh: '什麼'}
+            {en: 'bird', zh: '小鳥'}, {en: 'tree', zh: '樹木'}, {en: 'sky', zh: '天空'}
         ];
 
+        let wordList = [];
         let currentWord = {};
-        let missingIndices = [];
-        let userInput = [];
-        let correctLetters = [];
+        let currentInput = "";
+        let stars = 0;
+
+        function initLoad() {
+            // 與練習版共用同一個 LocalStorage 標籤
+            const saved = localStorage.getItem('mySpellingWordsV2');
+            wordList = saved ? JSON.parse(saved) : [...defaultWords];
+            initGame();
+        }
 
         function initGame() {
-            document.getElementById('feedback').innerText = '';
-            userInput = [];
-            
-            // 隨機選詞
+            currentInput = "";
+            document.getElementById('feedback').innerText = "";
             currentWord = wordList[Math.floor(Math.random() * wordList.length)];
-            
-            // 顯示中文與圖片 (使用 Unsplash API 自動抓圖)
-            document.getElementById('transBox').innerText = currentWord.zh;
-            document.getElementById('imgBox').innerHTML = `<img src="https://source.unsplash.com/400x400/?${currentWord.en}" alt="img">`;
-            
-            setupWordPuzzle(currentWord.en);
+            document.getElementById('zhLabel').innerText = currentWord.zh;
+            document.getElementById('imgPlaceholder').innerHTML = `<img src="https://source.unsplash.com/400x400/?${currentWord.en}" class="q-img">`;
+            updateDisplay();
+            setTimeout(speakWord, 600);
         }
 
-        function setupWordPuzzle(word) {
-            const letters = word.split('');
-            const vowels = ['a', 'e', 'i', 'o', 'u'];
-            missingIndices = [];
-            correctLetters = [];
+        function speakWord() {
+            const msg = new SpeechSynthesisUtterance(currentWord.en);
+            msg.lang = 'en-US';
+            msg.rate = 0.7; 
+            window.speechSynthesis.speak(msg);
+        }
 
-            if (word.length === 2) {
-                missingIndices.push(Math.floor(Math.random() * 2));
-            } else {
-                // 必須包含一個元音
-                let vowelIdx = letters.findIndex(l => vowels.includes(l.toLowerCase()));
-                if (vowelIdx !== -1) missingIndices.push(vowelIdx);
+        function updateDisplay() {
+            let display = "";
+            const word = currentWord.en.toLowerCase();
+            for(let i=0; i < word.length; i++) {
+                display += (currentInput[i] || "_") + " ";
+            }
+            document.getElementById('answerDisplay').innerText = display.trim();
+        }
+
+        function handleInput(letter) {
+            if (currentInput.length < currentWord.en.length) {
+                currentInput += letter;
+                updateDisplay();
                 
-                // 再隨機找一個不同的位置空缺
-                while(missingIndices.length < 2) {
-                    let rand = Math.floor(Math.random() * word.length);
-                    if (!missingIndices.includes(rand)) missingIndices.push(rand);
+                // 檢查是否拼完
+                if (currentInput.length === currentWord.en.length) {
+                    checkResult();
                 }
-                missingIndices.sort((a,b) => a - b);
-            }
-
-            // 渲染顯示框
-            let displayHtml = '';
-            letters.forEach((char, idx) => {
-                if (missingIndices.includes(idx)) {
-                    displayHtml += `<span class="blank" id="blank-${idx}"></span>`;
-                    correctLetters.push(char);
-                } else {
-                    displayHtml += char;
-                }
-            });
-            document.getElementById('wordBox').innerHTML = displayHtml;
-
-            setupOptions(correctLetters);
-        }
-
-        function setupOptions(corrects) {
-            const alphabet = 'abcdefghijklmnopqrstuvwxyz';
-            let options = [...corrects];
-            
-            // 補充到 5 個字母
-            while(options.length < 5) {
-                let randLetter = alphabet[Math.floor(Math.random() * 26)];
-                options.push(randLetter);
-            }
-            
-            // 隨機排序
-            options.sort(() => Math.random() - 0.5);
-
-            const optionsBox = document.getElementById('optionsBox');
-            optionsBox.innerHTML = '';
-            options.forEach(letter => {
-                const btn = document.createElement('button');
-                btn.className = 'letter-btn';
-                btn.innerText = letter;
-                btn.onclick = () => fillLetter(letter);
-                optionsBox.appendChild(btn);
-            });
-        }
-
-        function fillLetter(letter) {
-            if (userInput.length < missingIndices.length) {
-                const targetIdx = missingIndices[userInput.length];
-                document.getElementById(`blank-${targetIdx}`).innerText = letter;
-                userInput.push(letter);
             }
         }
 
-        function checkAnswer() {
-            const isCorrect = userInput.join('') === correctLetters.join('');
-            const feedback = document.getElementById('feedback');
-            
-            if (isCorrect) {
-                feedback.innerText = '🎆🎉';
+        function checkResult() {
+            if (currentInput.toLowerCase() === currentWord.en.toLowerCase()) {
+                document.getElementById('feedback').innerText = "🎇";
                 document.getElementById('sndWin').play();
+                stars += 1;
+                document.getElementById('starCount').innerText = stars;
                 setTimeout(initGame, 2000);
             } else {
-                feedback.innerText = '❌';
+                document.getElementById('feedback').innerText = "❌";
                 document.getElementById('sndLose').play();
                 setTimeout(() => {
-                    feedback.innerText = '';
-                    // 清空輸入重來
-                    userInput = [];
-                    missingIndices.forEach(idx => document.getElementById(`blank-${idx}`).innerText = '');
+                    document.getElementById('feedback').innerText = "";
+                    currentInput = "";
+                    updateDisplay();
                 }, 1000);
             }
         }
 
-        function addNewWord() {
-            const en = document.getElementById('newEn').value.trim().toLowerCase();
-            const zh = document.getElementById('newZh').value.trim();
-            if (en && zh) {
-                wordList.push({en, zh});
-                alert('添加成功！');
-                document.getElementById('newEn').value = '';
-                document.getElementById('newZh').value = '';
-            }
+        function deleteLast() {
+            currentInput = currentInput.slice(0, -1);
+            updateDisplay();
         }
 
-        // 啟動遊戲
-        window.onload = initGame;
+        function giveHint() {
+            const nextChar = currentWord.en[currentInput.length].toLowerCase();
+            handleInput(nextChar);
+        }
+
+        // 生成虛擬鍵盤
+        const kb = document.getElementById('keyboard');
+        "abcdefghijklmnopqrstuvwxyz".split('').forEach(l => {
+            const btn = document.createElement('button');
+            btn.className = 'key';
+            btn.innerText = l;
+            btn.onclick = () => handleInput(l);
+            kb.appendChild(btn);
+        });
+
+        window.onload = initLoad;
     </script>
 </body>
 </html>
